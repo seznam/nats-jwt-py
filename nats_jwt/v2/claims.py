@@ -209,6 +209,8 @@ class ClaimsData(Claims):
 
         self.iss = issuer_bytes.decode()
         self.iat = int(time.time())
+        # Exclude any previous token ID from the hash when re-encoding.
+        self.jti = ""
         self.jti = self.hash()
 
         claim.update_version()
