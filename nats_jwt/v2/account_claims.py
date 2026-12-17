@@ -14,11 +14,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Final, TYPE_CHECKING, Literal
+from typing import ClassVar, Final, TYPE_CHECKING, Literal, Self
 
-from dataclasses_json import config, dataclass_json
+import dacite
+from dataclasses_json import DataClassJsonMixin, config, dataclass_json
 import nkeys
 
 from nats_jwt.nkeys_ext import Decode
@@ -93,12 +95,17 @@ class JetStreamLimits:
         max_bytes_required: Max bytes required by all Streams
     """
 
-    memory_storage: int = field(default=0, metadata=_claim_data_config)
+    memory_storage: int = field(
+        default=0, metadata=config(field_name="mem_storage", exclude=lambda x: not x)
+    )
     disk_storage: int = field(default=0, metadata=_claim_data_config)
     streams: int = field(default=0, metadata=_claim_data_config)
     consumer: int = field(default=0, metadata=_claim_data_config)
     max_ack_pending: int = field(default=0, metadata=_claim_data_config)
-    memory_max_stream_bytes: int = field(default=0, metadata=_claim_data_config)
+    memory_max_stream_bytes: int = field(
+        default=0,
+        metadata=config(field_name="mem_max_stream_bytes", exclude=lambda x: not x),
+    )
     disk_max_stream_bytes: int = field(default=0, metadata=_claim_data_config)
     max_bytes_required: bool = field(default=False, metadata=_claim_data_config)
 
@@ -123,12 +130,46 @@ class JetStreamLimits:
 JetStreamTieredLimits_T = dict[str, JetStreamLimits]
 
 
-@dataclass_json
-@dataclass()
-class OperatorLimits(Limits, AccountLimits, JetStreamLimits):
+def _normalize_js_aliases(data):
+    """Accept either spelling but reject ambiguous limits before decoding."""
+    if not isinstance(data, Mapping):
+        return data
+
+    result = dict(data)
+    for wire, name in (
+        ("mem_storage", "memory_storage"),
+        ("mem_max_stream_bytes", "memory_max_stream_bytes"),
+    ):
+        if wire not in result:
+            continue
+        value = result.pop(wire)
+        if name in result and result[name] != value:
+            raise ValueError(f"conflicting JetStream limits: {wire} and {name}")
+        result[name] = value
+    return result
+
+
+def _normalize_operator_limits(data):
+    limits = _normalize_js_aliases(data)
+    if isinstance(limits, dict) and isinstance(limits.get("tiered_limits"), Mapping):
+        limits["tiered_limits"] = {
+            tier: _normalize_js_aliases(value)
+            for tier, value in limits["tiered_limits"].items()
+        }
+    return limits
+
+
+@dataclass
+class OperatorLimits(Limits, AccountLimits, JetStreamLimits, DataClassJsonMixin):
     tiered_limits: JetStreamTieredLimits_T = field(
-        default_factory=dict, metadata=config(exclude=lambda _: True)
+        default_factory=dict, metadata=_claim_data_config
     )
+
+    @classmethod
+    def from_dict(cls, kvs, *, infer_missing=False) -> Self:
+        return super().from_dict(
+            _normalize_operator_limits(kvs), infer_missing=infer_missing
+        )
 
     def __getitem__(self, item: str) -> JetStreamLimits:
         return self.tiered_limits[item]
@@ -247,7 +288,8 @@ class Account(GenericFields):
     imports: list[Import] = field(default_factory=list, metadata=_claim_data_config)
     exports: list[Export] = field(default_factory=list, metadata=_claim_data_config)
     limits: OperatorLimits = field(
-        default_factory=OperatorLimits, metadata=_claim_data_config
+        default_factory=OperatorLimits,
+        metadata=config(decoder=OperatorLimits.from_dict, exclude=lambda x: not x),
     )
     signing_keys: SigningKeys = field(
         default_factory=SigningKeys, metadata=_claim_data_config
@@ -264,9 +306,12 @@ class Account(GenericFields):
         self.default_permissions.validate(vr)
 
 
-@dataclass_json
 @dataclass
-class AccountClaims(ClaimsData):
+class AccountClaims(ClaimsData, DataClassJsonMixin):
+    _dacite_config: ClassVar[dacite.Config | None] = dacite.Config(
+        type_hooks={OperatorLimits: _normalize_operator_limits}
+    )
+
     nats: Account = field(default_factory=Account)
 
     def __post_init__(self):
