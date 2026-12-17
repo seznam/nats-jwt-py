@@ -1,21 +1,165 @@
+name: Release
+
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches:
+      - maintenance/0.2
+  # Retry publishing an already published GitHub release (e.g. after a failed
+  # PyPI upload). Release Please is skipped; checks and all tag guards still run.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published GitHub release tag to build and publish (vX.Y.Z)
+        required: true
+        type: string
 
-name: Release new version of the package
+# Releases are serialized per branch and never cancelled mid-flight. Serializing
+# also prevents concurrent Release Please runs from creating duplicate release PRs.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PYTHON_VERSION: "3.11"
+  POETRY_VERSION: "2.5.3"
+  TWINE_VERSION: "7.0.0"
 
 jobs:
-  release:
+  checks:
+    if: github.repository == 'seznam/nats-jwt-py' && github.ref == 'refs/heads/maintenance/0.2'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yaml
+
+  release-please:
+    name: Release Please
+    needs: checks
+    if: github.repository == 'seznam/nats-jwt-py' && github.ref == 'refs/heads/maintenance/0.2' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # tags and GitHub releases
+      pull-requests: write # release PR
+      issues: write # release PR labels
+    outputs:
+      tag_name: ${{ steps.release.outputs.release_created == 'true' && steps.release.outputs.tag_name || '' }}
     steps:
-    - name: Install Poetry
-      uses: snok/install-poetry@v1
-    - name: Checkout code
-      uses: actions/checkout@v3
-    - name: Publish package
-      run: | 
-        poetry publish -vvv \
-        --username ${{ secrets.PYPI_USERNAME }} \
-        --password ${{ secrets.PYPI_PASSWORD }} \
-        --build
+      - name: Release Please
+        id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          token: ${{ github.token }}
+          target-branch: ${{ github.ref_name }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  build:
+    name: Build and check distributions
+    needs:
+      - checks
+      - release-please
+    # release-please is skipped on workflow_dispatch, hence !cancelled().
+    if: >-
+      !cancelled()
+      && github.repository == 'seznam/nats-jwt-py'
+      && github.ref == 'refs/heads/maintenance/0.2'
+      && needs.checks.result == 'success'
+      && (github.event_name == 'workflow_dispatch' || (needs.release-please.result == 'success' && needs.release-please.outputs.tag_name != ''))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release-please.outputs.tag_name }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install build tools
+        run: python -m pip install "poetry==${POETRY_VERSION}" "twine==${TWINE_VERSION}"
+
+      - name: Verify and check out release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          re='^v0\.2\.(0|[1-9][0-9]*)$'
+          if ! [[ "${TAG}" =~ ${re} ]]; then
+            echo "::error::${TAG} is not a stable v0.2.x tag"
+            exit 1
+          fi
+
+          commit="$(git rev-parse --verify "refs/tags/${TAG}^{commit}")"
+          if ! git merge-base --is-ancestor "${commit}" HEAD; then
+            echo "::error::${TAG} is not reachable from ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
+          # Fails if the release does not exist; draft or prerelease is not published.
+          if [ "$(gh release view "${TAG}" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" != "false" ]; then
+            echo "::error::${TAG} has no published stable GitHub release"
+            exit 1
+          fi
+
+          git switch --detach "${commit}"
+
+          if [ "$(poetry version --short)" != "${TAG#v}" ]; then
+            echo "::error::pyproject.toml version does not match ${TAG}"
+            exit 1
+          fi
+
+      - name: Build distributions
+        run: poetry build --no-interaction --no-ansi
+
+      - name: Check distributions
+        run: |
+          set -euo pipefail
+
+          VERSION="${TAG#v}"
+          ls -1 dist
+          test -f "dist/nats_jwt-${VERSION}.tar.gz"
+          test -f "dist/nats_jwt-${VERSION}-py3-none-any.whl"
+          test "$(ls -1 dist | wc -l)" -eq 2
+
+          python -m twine check --strict dist/*
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/nats-jwt
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: ${{ github.event_name == 'workflow_dispatch' }}
