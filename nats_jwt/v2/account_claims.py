@@ -22,7 +22,13 @@ from dataclasses_json import config, dataclass_json
 import nkeys
 
 from nats_jwt.nkeys_ext import Decode
-from nats_jwt.v2.claims import _claim_data_config, AccountClaim, Claims, ClaimsData, GenericFields
+from nats_jwt.v2.claims import (
+    _claim_data_config,
+    AccountClaim,
+    Claims,
+    ClaimsData,
+    GenericFields,
+)
 from nats_jwt.v2.common import NoLimit
 from nats_jwt.v2.revocation_list import RevocationList
 from nats_jwt.v2.signing_keys import SigningKeys
@@ -56,17 +62,17 @@ class AccountLimits:
     leaf: int = field(default=NoLimit, metadata=_claim_data_config)
 
     def is_unlimited(self) -> bool:
-        """ Check if all limits are set to unlimited
+        """Check if all limits are set to unlimited
 
         :return: True if all limits are set to unlimited
         """
         return (
-                self.imports == NoLimit
-                and self.exports == NoLimit
-                and self.wildcards is True
-                and self.disallow_bearer is False
-                and self.conn == NoLimit
-                and self.leaf == NoLimit
+            self.imports == NoLimit
+            and self.exports == NoLimit
+            and self.wildcards is True
+            and self.disallow_bearer is False
+            and self.conn == NoLimit
+            and self.leaf == NoLimit
         )
 
     def __bool__(self):
@@ -97,20 +103,20 @@ class JetStreamLimits:
     max_bytes_required: bool = field(default=False, metadata=_claim_data_config)
 
     def is_unlimited(self) -> bool:
-        """ Check if all limits are set to unlimited
+        """Check if all limits are set to unlimited
 
         :return: True if all limits are set to unlimited
         """
         return (
-                self.memory_storage == NoLimit
-                and self.disk_storage == NoLimit
-                and self.streams == NoLimit
-                and self.consumer == NoLimit
-                and self.max_bytes_required is False
-                # workaround, if NoLimit was set instead 0 (disabled)
-                and self.max_ack_pending <= 0
-                and self.memory_max_stream_bytes <= 0
-                and self.disk_max_stream_bytes <= 0
+            self.memory_storage == NoLimit
+            and self.disk_storage == NoLimit
+            and self.streams == NoLimit
+            and self.consumer == NoLimit
+            and self.max_bytes_required is False
+            # workaround, if NoLimit was set instead 0 (disabled)
+            and self.max_ack_pending <= 0
+            and self.memory_max_stream_bytes <= 0
+            and self.disk_max_stream_bytes <= 0
         )
 
 
@@ -120,7 +126,9 @@ JetStreamTieredLimits_T = dict[str, JetStreamLimits]
 @dataclass_json
 @dataclass()
 class OperatorLimits(Limits, AccountLimits, JetStreamLimits):
-    tiered_limits: JetStreamTieredLimits_T = field(default_factory=dict, metadata=config(exclude=lambda _: True))
+    tiered_limits: JetStreamTieredLimits_T = field(
+        default_factory=dict, metadata=config(exclude=lambda _: True)
+    )
 
     def __getitem__(self, item: str) -> JetStreamLimits:
         return self.tiered_limits[item]
@@ -138,26 +146,28 @@ class OperatorLimits(Limits, AccountLimits, JetStreamLimits):
         return self.memory_storage != 0 or self.disk_storage != 0
 
     def is_empty(self) -> bool:
-        """ Check if all limits are set to unlimited
+        """Check if all limits are set to unlimited
 
         :return: True if all limits are set to unlimited
         """
         return (
-                super(Limits).is_unlimited()
-                and super(AccountLimits).is_unlimited()
-                and super(JetStreamLimits).is_unlimited()
-                and len(self.tiered_limits) == 0
+            super(Limits).is_unlimited()
+            and super(AccountLimits).is_unlimited()
+            and super(JetStreamLimits).is_unlimited()
+            and len(self.tiered_limits) == 0
         )
 
     def is_unlimited(self) -> bool:
         return self.is_empty()
 
     def validate(self, vr: ValidationResults) -> None:
-        """ Validate checks that the operator limits contain valid values
-        """
+        """Validate checks that the operator limits contain valid values"""
         if len(self.tiered_limits) > 0:
             if self.tiered_limits.get(""):
-                vr.add("Tiered JetStream Limits can not contain a blank \"\" tier name", level="e")
+                vr.add(
+                    'Tiered JetStream Limits can not contain a blank "" tier name',
+                    level="e",
+                )
 
     def __bool__(self):
         return not self.is_empty()
@@ -174,16 +184,20 @@ class Export:
     type: ExportType = "stream"
     token_req: bool = field(default_factory=bool, metadata=_claim_data_config)
     revocations: RevocationList = field(default_factory=RevocationList)
-    response_type: Literal["Stream", "Chunked", "Singleton"] = field(default_factory=str, metadata=_claim_data_config)
+    response_type: Literal["Stream", "Chunked", "Singleton"] = field(
+        default_factory=str, metadata=_claim_data_config
+    )
     response_threshold: int = field(default_factory=int, metadata=_claim_data_config)
-    account_token_position: int = field(default_factory=int, metadata=_claim_data_config)
+    account_token_position: int = field(
+        default_factory=int, metadata=_claim_data_config
+    )
     advertise: bool = field(default_factory=bool, metadata=_claim_data_config)
 
 
 @dataclass_json
 @dataclass
 class Import:
-    """ Import describes a mapping from another account into this one
+    """Import describes a mapping from another account into this one
 
     Attributes:
         name: Name of the import
@@ -214,6 +228,7 @@ class Import:
 
         share: sharing information (for latency tracking), for type:`service` only
     """
+
     name: str
     subject: str
     account: str
@@ -227,14 +242,22 @@ class Import:
 @dataclass_json
 @dataclass
 class Account(GenericFields):
-    """ Account holds account-specific claims data
-    """
+    """Account holds account-specific claims data"""
+
     imports: list[Import] = field(default_factory=list, metadata=_claim_data_config)
     exports: list[Export] = field(default_factory=list, metadata=_claim_data_config)
-    limits: OperatorLimits = field(default_factory=OperatorLimits, metadata=_claim_data_config)
-    signing_keys: SigningKeys = field(default_factory=SigningKeys, metadata=_claim_data_config)
-    revocations: RevocationList = field(default_factory=RevocationList, metadata=_claim_data_config)
-    default_permissions: Permissions = field(default_factory=Permissions, metadata=_claim_data_config)
+    limits: OperatorLimits = field(
+        default_factory=OperatorLimits, metadata=_claim_data_config
+    )
+    signing_keys: SigningKeys = field(
+        default_factory=SigningKeys, metadata=_claim_data_config
+    )
+    revocations: RevocationList = field(
+        default_factory=RevocationList, metadata=_claim_data_config
+    )
+    default_permissions: Permissions = field(
+        default_factory=Permissions, metadata=_claim_data_config
+    )
 
     def validate(self, vr: ValidationResults) -> None:
         self.limits.validate(vr)
@@ -307,4 +330,6 @@ class AccountClaims(ClaimsData):
     def is_claim_revoked(self, claim: "UserClaims") -> bool:
         if claim is None or claim.iat == 0 or claim.sub == "":
             return True
-        return self.nats.revocations.is_revoked(claim.sub, datetime.fromtimestamp(claim.iat))
+        return self.nats.revocations.is_revoked(
+            claim.sub, datetime.fromtimestamp(claim.iat)
+        )

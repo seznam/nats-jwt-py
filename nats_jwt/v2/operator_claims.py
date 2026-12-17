@@ -22,7 +22,13 @@ from dataclasses_json import dataclass_json
 
 from nats_jwt.nkeys_ext import Decode
 from nats_jwt.v2.version import LIB_VERSION
-from nats_jwt.v2.claims import _claim_data_config, Claims, ClaimsData, GenericFields, OperatorClaim
+from nats_jwt.v2.claims import (
+    _claim_data_config,
+    Claims,
+    ClaimsData,
+    GenericFields,
+    OperatorClaim,
+)
 from nats_jwt.v2.validation import ValidationResults
 
 
@@ -32,7 +38,9 @@ def parse_version(version: str) -> tuple[int, ...]:
         if not x.isdigit():
             raise ValueError(f"Invalid {versions[index]} version {version}")
         if int(x) < 0:
-            raise ValueError(f"{versions[index]} version can not be negative - {version}")
+            raise ValueError(
+                f"{versions[index]} version can not be negative - {version}"
+            )
         return int(x)
 
     return tuple(check(x, i) for i, x in enumerate(version.split(".")))
@@ -43,8 +51,12 @@ def parse_version(version: str) -> tuple[int, ...]:
 class Operator(GenericFields):
     signing_keys: list[str] = field(default_factory=list, metadata=_claim_data_config)
     account_server_url: str = field(default_factory=str, metadata=_claim_data_config)
-    account_server_signing_key: str = field(default_factory=str, metadata=_claim_data_config)
-    operator_service_urls: list[str] = field(default_factory=list, metadata=_claim_data_config)
+    account_server_signing_key: str = field(
+        default_factory=str, metadata=_claim_data_config
+    )
+    operator_service_urls: list[str] = field(
+        default_factory=list, metadata=_claim_data_config
+    )
     system_account: str = field(default_factory=str, metadata=_claim_data_config)
     assert_server_version: str = field(default_factory=str, metadata=_claim_data_config)
     strict_signing_key_usage: bool = field(default=False, metadata=_claim_data_config)

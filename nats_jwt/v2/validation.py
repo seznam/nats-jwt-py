@@ -41,7 +41,7 @@ class ValidationResults:
 
     @add.register(str)
     def _(self, issue: str, *, level: Literal["e", "w", "tc", "b"] = "e"):
-        """ Add an issue to the validation results
+        """Add an issue to the validation results
 
         :param issue: Description of the issue
         :param level: Level of the issue

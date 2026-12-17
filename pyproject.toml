@@ -8,7 +8,7 @@ readme = "README.md"
 packages = [{include = "nats_jwt"}]
 
 [tool.poetry.dependencies]
-python = "^3.9"
+python = "^3.11"
 nkeys = "^0.2.1"
 pycryptodome = "^3.20.0"
 pytz = "^2024.1"
@@ -19,18 +19,27 @@ dacite = "^1.8.1"
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
-[tool.poetry.group.commitizen.dependencies]
-commitizen = ">=3.15.0"
-
-[tool.commitizen]
-name = "cz_conventional_commits"
-version_provider = "poetry"
-tag_format = "v$version"
-bump_message = "bump: 🔖 version $current_version → $new_version [release]"
-update_changelog_on_bump = true
-annotated_tag = true
-
-
 [tool.poetry.group.test.dependencies]
-pytest = "^7.4.3"
-coverage = { version = "^7.3.2", extras = ["toml"] }
+pytest = "^9.2.0"
+coverage = "^7.18.0"
+ruff = "^0.17.8"
+mypy = "^2.5.0"
+
+[tool.coverage.run]
+source = ["nats_jwt"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 60
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.mypy]
+files = [
+    "nats_jwt/v2/common.py",
+    "nats_jwt/v2/header.py",
+    "nats_jwt/v2/signing_keys.py",
+    "nats_jwt/v2/validation.py",
+    "nats_jwt/v2/version.py",
+]

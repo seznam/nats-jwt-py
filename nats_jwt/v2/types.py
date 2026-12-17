@@ -38,13 +38,14 @@ class Subject(str):
         return self.count("*")
 
     def has_wildcards(self) -> bool:
-        return (self == "*"
-                or self == ">"
-                or self.endswith(".*")
-                or self.endswith(".>")
-                or self.startswith("*.")
-                or ".*.*" in self
-                )
+        return (
+            self == "*"
+            or self == ">"
+            or self.endswith(".*")
+            or self.endswith(".>")
+            or self.startswith("*.")
+            or ".*.*" in self
+        )
 
     def is_contained_in(self, other: "Subject") -> bool:
         my_tokens = self.split(".")
@@ -80,15 +81,11 @@ class Limits:
     payload: int = field(default=NoLimit, metadata=_claim_data_config)
 
     def is_unlimited(self) -> bool:
-        """ Check if all limits are set to unlimited
+        """Check if all limits are set to unlimited
 
         :return: True if all limits are set to unlimited
         """
-        return (
-                self.subs == NoLimit
-                and self.data == NoLimit
-                and self.payload == NoLimit
-        )
+        return self.subs == NoLimit and self.data == NoLimit and self.payload == NoLimit
 
 
 @dataclass
@@ -100,7 +97,9 @@ class Permission:
         return len(self.allow) == 0 and len(self.deny) == 0
 
     @staticmethod
-    def check_permission(vr: "ValidationResults", subj: str, permit_queue: bool) -> None:
+    def check_permission(
+        vr: "ValidationResults", subj: str, permit_queue: bool
+    ) -> None:
         tk = subj.split(" ")
         if len(tk) == 1:
             Subject(tk[0]).validate(vr)
@@ -108,9 +107,12 @@ class Permission:
             Subject(tk[0]).validate(vr)
             Subject(tk[1]).validate(vr)
             if not permit_queue:
-                vr.add(f"Permission Subject \"{subj}\" is not allowed to contain queue", level="e")
+                vr.add(
+                    f'Permission Subject "{subj}" is not allowed to contain queue',
+                    level="e",
+                )
         else:
-            vr.add(f"Permission Subject \"{subj}\" contains too many spaces", level="e")
+            vr.add(f'Permission Subject "{subj}" contains too many spaces', level="e")
 
     def validate(self, vr: "ValidationResults", permit_queue: bool) -> None:
         for subj in self.allow:
@@ -136,7 +138,9 @@ class ResponsePermission:
 class Permissions:
     pub: Permission = field(default_factory=Permission)
     sub: Permission = field(default_factory=Permission)
-    resp: ResponsePermission = field(default_factory=ResponsePermission, metadata=_claim_data_config)
+    resp: ResponsePermission = field(
+        default_factory=ResponsePermission, metadata=_claim_data_config
+    )
 
     def validate(self, vr: "ValidationResults") -> None:
         if self.resp is not None:
@@ -145,7 +149,7 @@ class Permissions:
         self.pub.validate(vr, False)
 
     def as_permissions(self) -> "Permissions":
-        """ as_permissions returns the permissions as a Permissions object
+        """as_permissions returns the permissions as a Permissions object
         for objects that has multiple inheritance and this clas may be shadowed.
         """
         return Permissions(self.pub, self.sub, self.resp)

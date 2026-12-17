@@ -12,19 +12,24 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
-from __future__ import annotations
-
-""" Snippets are created to make it easier to work with JWTs.
+"""Snippets are created to make it easier to work with JWTs.
 
 Snippets help with creating, verifying and signing JWTs for NATS.
 """
+
+from __future__ import annotations
 
 import typing as t
 from abc import ABC, abstractmethod
 
 from nkeys import from_seed, KeyPair, ErrInvalidSignature
 
-from nats_jwt.nkeys_ext import create_account_pair, create_operator_pair, create_user_pair, keypair_from_pubkey
+from nats_jwt.nkeys_ext import (
+    create_account_pair,
+    create_operator_pair,
+    create_user_pair,
+    keypair_from_pubkey,
+)
 from nats_jwt.v2.account_claims import AccountClaims
 from nats_jwt.v2.claims import AnyClaims, extract_payload_sig_from_jwt
 from nats_jwt.v2.operator_claims import OperatorClaims
@@ -35,12 +40,13 @@ JWT = t.Annotated[str, "Json Web Token"]
 
 
 class MissingAttribute(Exception):
-    """ Exception raised when a required attribute is missing. """
+    """Exception raised when a required attribute is missing."""
+
     pass
 
 
 def init_new_operator(name: str) -> tuple[KeyPair, str]:
-    """ Create a new operator by its name.
+    """Create a new operator by its name.
 
     This process is inspired by the NATS GitHub example.
 
@@ -63,7 +69,7 @@ def init_new_operator(name: str) -> tuple[KeyPair, str]:
 
 
 def create_account(operator: KeyPair, name: str) -> tuple[KeyPair, str]:
-    """ Create a new account by its name.
+    """Create a new account by its name.
 
     Args:
         operator: operator key pair, that will sign the account
@@ -84,7 +90,7 @@ def create_account(operator: KeyPair, name: str) -> tuple[KeyPair, str]:
 
 
 class Snippet(ABC, t.Generic[AnyClaims]):
-    """ Abstract class to help with creating, verifying and signing JWTs for NATS.
+    """Abstract class to help with creating, verifying and signing JWTs for NATS.
 
     Attributes:
         key_pair: key-pair of the represented entity
@@ -97,6 +103,7 @@ class Snippet(ABC, t.Generic[AnyClaims]):
         new_pair: function that will create a new key pair
 
     """
+
     key_pair: KeyPair
     seed_getter: t.Callable[[str | None], bytes | str] = None
 
@@ -121,13 +128,13 @@ class Snippet(ABC, t.Generic[AnyClaims]):
     claims: AnyClaims | None
 
     def __init__(
-            self,
-            jwt: JWT | None = None,
-            claims: AnyClaims | None = None,
-            seed: bytes | None = None,
-            seed_getter: t.Callable[[str], bytes] = None,
+        self,
+        jwt: JWT | None = None,
+        claims: AnyClaims | None = None,
+        seed: bytes | None = None,
+        seed_getter: t.Callable[[str], bytes] = None,
     ):
-        """ Create a new instance of a snippet.
+        """Create a new instance of a snippet.
 
         Args:
             seed: nats seed, starting with `S`
@@ -146,7 +153,9 @@ class Snippet(ABC, t.Generic[AnyClaims]):
         if jwt is not None:
             self.claims = self.claims_t.decode_claims(jwt)
 
-            signing_keys = self.claims.nats.signing_keys if isinstance(self, Verifier) else None
+            signing_keys = (
+                self.claims.nats.signing_keys if isinstance(self, Verifier) else None
+            )
 
             if signing_keys:
                 if self.seed_getter is not None:
@@ -166,12 +175,12 @@ class Snippet(ABC, t.Generic[AnyClaims]):
         self.key_pair = self.new_pair()
 
     def set_claims(self, claims: AnyClaims) -> None:
-        """ Setter of claims for the snippet. """
+        """Setter of claims for the snippet."""
         self.claims = claims
 
     @property
     def jwt(self) -> JWT:
-        """ Return a JWT of the snippet.
+        """Return a JWT of the snippet.
 
         Note:
             requires claims to be set
@@ -189,17 +198,18 @@ class Snippet(ABC, t.Generic[AnyClaims]):
 
 
 class Verifier:
-    """ Mixin for a snippet that can verify JWTs.
+    """Mixin for a snippet that can verify JWTs.
 
     Attributes:
         claims: claims of the entity (can be None)
         key_pair: key-pair of the represented entity
     """
+
     claims: AnyClaims | None
     key_pair: KeyPair
 
     def verify(self, jwt: JWT) -> bool:
-        """ Verify a JWT is signed by this entity.
+        """Verify a JWT is signed by this entity.
 
         Args:
             jwt: JWT to verify
@@ -214,23 +224,24 @@ class Verifier:
 
             # if claims are set, we can verify with them
             return self.claims.verify_jwt(jwt)
-        except ErrInvalidSignature as e:
+        except ErrInvalidSignature:
             return False
 
 
 class Operator(Snippet, Verifier):
-    """ Snippet representing an operator in NATS.
+    """Snippet representing an operator in NATS.
 
     Attributes:
         claims_t: type of claims that will be used, e.g. OperatorClaims
         claims: claims of the operator
     """
+
     claims_t: t.Final[t.Type[AnyClaims]] = OperatorClaims
     claims: OperatorClaims | None
 
     @staticmethod
     def new_pair() -> KeyPair:
-        """ Creates a new operator key pair.
+        """Creates a new operator key pair.
 
         Returns:
             new operator key pair (instance of nkeys.KeyPair)
@@ -238,7 +249,7 @@ class Operator(Snippet, Verifier):
         return create_operator_pair()
 
     def create_account(self, name: str) -> "Account":
-        """ Creates an account for this operator.
+        """Creates an account for this operator.
 
         Args:
             name: name of the account
@@ -256,7 +267,7 @@ class Operator(Snippet, Verifier):
 
 
 class Account(Snippet, Verifier):
-    """ Snippet representing an account in NATS.
+    """Snippet representing an account in NATS.
 
     Attributes:
         claims_t: type of claims that will be used, e.g. AccountClaims
@@ -264,18 +275,19 @@ class Account(Snippet, Verifier):
 
         _skp: (protected) key-pair of the operator that will sign the JWT of this account
     """
+
     claims: AccountClaims
     claims_t = AccountClaims
 
     def __init__(
-            self,
-            jwt: JWT | None = None,
-            claims: AnyClaims | None = None,
-            seed: bytes | None = None,
-            seed_getter: t.Callable[[str], bytes] = None,
-            signer_kp: KeyPair | None = None,
+        self,
+        jwt: JWT | None = None,
+        claims: AnyClaims | None = None,
+        seed: bytes | None = None,
+        seed_getter: t.Callable[[str], bytes] = None,
+        signer_kp: KeyPair | None = None,
     ):
-        """ Create a new instance of an account snippet.
+        """Create a new instance of an account snippet.
 
         Args:
             jwt: JWT of the account
@@ -290,7 +302,7 @@ class Account(Snippet, Verifier):
 
     @staticmethod
     def new_pair() -> KeyPair:
-        """ Creates a new account key pair.
+        """Creates a new account key pair.
 
         Returns:
             new account key pair (instance of nkeys.KeyPair)
@@ -298,7 +310,7 @@ class Account(Snippet, Verifier):
         return create_account_pair()
 
     def create_user(self, name: str) -> "User":
-        """ Creates a user for this account.
+        """Creates a user for this account.
 
         Args:
             name: name of the user
@@ -316,7 +328,7 @@ class Account(Snippet, Verifier):
 
     @property
     def jwt(self) -> JWT:
-        """ Return a JWT of the user """
+        """Return a JWT of the user"""
         if self.claims is None:
             raise MissingAttribute("claims")
         if self._skp is None:
@@ -325,7 +337,7 @@ class Account(Snippet, Verifier):
 
 
 class User(Snippet):
-    """ Snippet representing a user in NATS.
+    """Snippet representing a user in NATS.
 
     Attributes:
         claims_t: type of claims that will be used, e.g. UserClaims
@@ -333,11 +345,12 @@ class User(Snippet):
 
         _skp: (protected) key-pair of the account that will sign the JWT of this user
     """
+
     claims_t = UserClaims
 
     @staticmethod
     def new_pair() -> KeyPair:
-        """ Creates a new user key pair.
+        """Creates a new user key pair.
 
         Returns:
             new user key pair (instance of nkeys.KeyPair)
@@ -345,14 +358,14 @@ class User(Snippet):
         return create_user_pair()
 
     def __init__(
-            self,
-            jwt: JWT | None = None,
-            claims: AnyClaims | None = None,
-            seed: bytes | None = None,
-            seed_getter: t.Callable[[str], bytes | str] = None,
-            signer_kp: KeyPair | None = None,
+        self,
+        jwt: JWT | None = None,
+        claims: AnyClaims | None = None,
+        seed: bytes | None = None,
+        seed_getter: t.Callable[[str], bytes | str] = None,
+        signer_kp: KeyPair | None = None,
     ):
-        """ Create a new instance of a user snippet.
+        """Create a new instance of a user snippet.
 
         Args:
             jwt: JWT of the user
@@ -367,7 +380,7 @@ class User(Snippet):
 
     @property
     def jwt(self) -> JWT:
-        """ Return a JWT of the user """
+        """Return a JWT of the user"""
         if self.claims is None:
             raise MissingAttribute("claims")
         if self._skp is None:

@@ -27,7 +27,7 @@ if typing.TYPE_CHECKING:
 
 
 def correct_padding(src: bytes) -> bytes:
-    """ Base32 encoding requires padding to be a multiple of 8 """
+    """Base32 encoding requires padding to be a multiple of 8"""
     length = len(src)
 
     if length % 8 == 0:
@@ -37,7 +37,7 @@ def correct_padding(src: bytes) -> bytes:
 
 
 def b32decode(src: bytes) -> bytes:
-    """ Base32 decoding with correct padding """
+    """Base32 decoding with correct padding"""
     return base64.b32decode(correct_padding(src))
 
 
@@ -52,9 +52,11 @@ class PublicKey:
 
 def keypair_from_pubkey(pub_key: bytes) -> "nkeys.KeyPair":
     raw: bytearray = _decode(bytearray(pub_key))
-    return nkeys.KeyPair(keys=PublicKey(
-        pub_key=bytes(raw[1:]),
-    ))
+    return nkeys.KeyPair(
+        keys=PublicKey(
+            pub_key=bytes(raw[1:]),
+        )
+    )
 
 
 def Encode(prefix: typing.Union["PrefixByte", int], src: bytes) -> bytes:
@@ -75,7 +77,7 @@ def Encode(prefix: typing.Union["PrefixByte", int], src: bytes) -> bytes:
 
     # Calculate and write crc16 checksum
     crc = crc16(raw)
-    crc_bytes = crc.to_bytes(2, byteorder='little')
+    crc_bytes = crc.to_bytes(2, byteorder="little")
 
     raw.extend(crc_bytes)
 
@@ -92,7 +94,7 @@ def _decode(src: bytearray) -> bytearray:
     if len(raw) < 4:
         raise ValueError("nkeys: invalid encoding")
 
-    crc = int.from_bytes(raw[-2:], byteorder='little')
+    crc = int.from_bytes(raw[-2:], byteorder="little")
 
     # ensure checksum is valid
     if crc != crc16(raw[:-2]):
@@ -137,7 +139,7 @@ def encode_seed(prefix: int, seed: bytes) -> bytes:
 
     # Calculate and write crc16 checksum
     crc = crc16(raw)
-    crc_bytes = crc.to_bytes(2, byteorder='little')
+    crc_bytes = crc.to_bytes(2, byteorder="little")
 
     raw.extend(crc_bytes)
 
@@ -149,7 +151,7 @@ def encode_seed(prefix: int, seed: bytes) -> bytes:
 def create_pair_with_rand(prefix: int, seed: bytes = None) -> nkeys.KeyPair:
     seed = seed or create_seed()
 
-    return nkeys.from_seed(encode_seed(prefix,seed))
+    return nkeys.from_seed(encode_seed(prefix, seed))
 
 
 def create_operator_pair() -> nkeys.KeyPair:

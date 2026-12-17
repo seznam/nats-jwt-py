@@ -34,7 +34,9 @@ from nats_jwt.v2.validation import ValidationResults
 if TYPE_CHECKING:
     from Crypto.Hash.SHA512 import SHA512Hash
 
-ClaimType = Annotated[str, "ClaimType is used to indicate the type of JWT being stored in a Claim"]
+ClaimType = Annotated[
+    str, "ClaimType is used to indicate the type of JWT being stored in a Claim"
+]
 
 # OperatorClaim is the type of an operator JWT
 OperatorClaim: Final[ClaimType] = "operator"
@@ -60,7 +62,7 @@ T = TypeVar("T")
 
 
 def safe_url_base64_decode(data: bytes) -> bytes:
-    """ Safe url base64 decode
+    """Safe url base64 decode
 
     Method append padding to data if it's not multiple of 4.
     It's needed as python's base64 decoding can't handle non-padded data.
@@ -69,7 +71,7 @@ def safe_url_base64_decode(data: bytes) -> bytes:
 
 
 def extract_payload_sig_from_jwt(token: str) -> tuple[bytes, bytes]:
-    """ Extracts payload and its signature from JWT.
+    """Extracts payload and its signature from JWT.
 
     Payload - is header and data, joined by dot (in base64 encoding).
     Signature - is base64 encoded bytes;
@@ -95,8 +97,7 @@ PrefixByte: type = Annotated[bytes, "max len is 1, just one byte"]
 
 
 class Claims(Protocol):
-    """ Claims is a JWT claims
-    """
+    """Claims is a JWT claims"""
 
     def claims(self) -> "ClaimsData": ...
 
@@ -127,7 +128,7 @@ class GenericFields:
 
 
 def serialize(v: dataclass) -> bytes:
-    """ Converts dataclass to json and encodes it to bytes
+    """Converts dataclass to json and encodes it to bytes
 
     Note:
         Dataclass should be compatible with a datice library
@@ -144,7 +145,7 @@ AnyClaims = TypeVar("AnyClaims", bound=Claims)
 @dataclass_json
 @dataclass
 class ClaimsData(Claims):
-    """ ClaimsData is the base struct for all claims
+    """ClaimsData is the base struct for all claims
 
     Attributes:
         aud: Audience
@@ -156,7 +157,8 @@ class ClaimsData(Claims):
         nbf: NotBefore
         sub: Subject
     """
-    sub: str   # Subject
+
+    sub: str  # Subject
     name: str  # Name
 
     aud: str = field(default_factory=str, metadata=_claim_data_config)
@@ -171,7 +173,7 @@ class ClaimsData(Claims):
     nats: GenericFields = field(default=None, metadata=_claim_data_config)
 
     def do_encode(self, header: Header, kp: nkeys.KeyPair, claim: Claims) -> str:
-        """ Creates an encoded JWT token for this instance of claims.
+        """Creates an encoded JWT token for this instance of claims.
 
         Note:
             This method is doing some checks and may raise Exception.
@@ -214,11 +216,16 @@ class ClaimsData(Claims):
         # encoded json
         payload: bytes = serialize(claim)
         # concatenate header and payload for signing
-        to_sign: bytes = base64.urlsafe_b64encode(h).rstrip(b"=") + b"." + base64.urlsafe_b64encode(payload).rstrip(
-            b"=")
+        to_sign: bytes = (
+            base64.urlsafe_b64encode(h).rstrip(b"=")
+            + b"."
+            + base64.urlsafe_b64encode(payload).rstrip(b"=")
+        )
 
         if header.alg == AlgorithmNkeyOld:
-            raise NotImplementedError(f"{AlgorithmNkeyOld} not supported to write jwtV2")
+            raise NotImplementedError(
+                f"{AlgorithmNkeyOld} not supported to write jwtV2"
+            )
 
         if header.alg != AlgorithmNkey:
             raise ValueError(f"{header.alg} not supported to write jwtV2")
@@ -227,11 +234,14 @@ class ClaimsData(Claims):
         sign: bytes = kp.sign(to_sign)
 
         # return concat of header, payload, and signature
-        return to_sign.decode() + "." + base64.urlsafe_b64encode(sign).rstrip(b"=").decode()
+        return (
+            to_sign.decode()
+            + "."
+            + base64.urlsafe_b64encode(sign).rstrip(b"=").decode()
+        )
 
     def hash(self) -> str:
-        """ Hash returns a hash of the claims
-        """
+        """Hash returns a hash of the claims"""
         s: bytes = serialize(self)
 
         sha256: SHA512Hash = SHA512.new(truncate="256")
@@ -239,7 +249,7 @@ class ClaimsData(Claims):
         return base64.b32encode(sha256.digest()).rstrip(b"=").decode()
 
     def _encode(self, kp: nkeys.KeyPair, payload: Claims) -> str:
-        """ Encode encodes a claim into a JWT token. The claim is signed with the
+        """Encode encodes a claim into a JWT token. The claim is signed with the
         provided nkey's private key
         """
         return self.do_encode(Header(AlgorithmNkey, TokenTypeJwt), kp, payload)
@@ -248,7 +258,7 @@ class ClaimsData(Claims):
         return serialize(self).decode()
 
     def verify(self, payload: bytes, sig: bytes, pub_key: str = "") -> bool:
-        """ Verifies the signature of the payload with the provided public key.
+        """Verifies the signature of the payload with the provided public key.
 
         If a public key is not provided, the method verifies if this instance of claim did sign the payload.
 
@@ -273,14 +283,10 @@ class ClaimsData(Claims):
         return self.verify(payload, sig)
 
     def encode(self, kp: nkeys.KeyPair, payload: AnyClaims, *_, **__) -> str:  # noqa
-        """ Encode encodes a claim into a JWT token. The claim is signed with the
+        """Encode encodes a claim into a JWT token. The claim is signed with the
         provided nkey's private key
         """
-        return self.do_encode(
-            Header(TokenTypeJwt, AlgorithmNkey),
-            kp,
-            payload
-        )
+        return self.do_encode(Header(TokenTypeJwt, AlgorithmNkey), kp, payload)
 
     def validate(self, vr: ValidationResults):
         now = int(time.time())
@@ -293,7 +299,9 @@ class ClaimsData(Claims):
     @classmethod
     def load(cls: Type[T], data: dict, version: int) -> T:
         if version > 2 or version == 1:
-            raise Warning(f"This lib does not support jwt version {version}. (only v2 is supported)")
+            raise Warning(
+                f"This lib does not support jwt version {version}. (only v2 is supported)"
+            )
 
         return dacite.from_dict(cls, data=data)
 
@@ -313,7 +321,9 @@ class ClaimsData(Claims):
 
         claims: Claims = decode(token)
         if not isinstance(claims, cls):
-            raise ValueError(f"token is not a {cls.__name__} claim, got: {type(claims)}")
+            raise ValueError(
+                f"token is not a {cls.__name__} claim, got: {type(claims)}"
+            )
 
         return claims
 

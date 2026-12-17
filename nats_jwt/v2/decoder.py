@@ -20,7 +20,14 @@ from dataclasses import dataclass
 from nats_jwt.v2.version import LIB_VERSION
 from nats_jwt.v2.account_claims import AccountClaims
 from nats_jwt.v2.claims import (
-    AccountClaim, Claims, ClaimsData, ClaimType, GenericFields, OperatorClaim, safe_url_base64_decode, UserClaim
+    AccountClaim,
+    Claims,
+    ClaimsData,
+    ClaimType,
+    GenericFields,
+    OperatorClaim,
+    safe_url_base64_decode,
+    UserClaim,
 )
 from nats_jwt.v2.header import parse_headers
 from nats_jwt.v2.operator_claims import OperatorClaims
@@ -44,10 +51,7 @@ def load_claims(data: bytearray | bytes | str) -> tuple[int, Claims]:
     nats = loads.get("nats", {})
     _id = _Identifier(
         type=loads.get("type"),
-        nats=GenericFields(
-            type=nats.get("type"),
-            version=nats.get("version")
-        )
+        nats=GenericFields(type=nats.get("type"), version=nats.get("version")),
     )
 
     if _id.version() > LIB_VERSION:
@@ -66,12 +70,12 @@ def load_claims(data: bytearray | bytes | str) -> tuple[int, Claims]:
         # key
         _id.kind(),
         # default
-        lambda _, __: ClaimsData(**loads)
+        lambda _, __: ClaimsData(**loads),
     )(loads, _id.version())
 
 
 def decode(token: str) -> Claims:
-    """ Decode takes a JWT string decodes it and validates it
+    """Decode takes a JWT string decodes it and validates it
     and return the embedded Claims. If the token header
     doesn't match the expected algorithm, or the claim is
     not valid or verification fails an error is returned
@@ -98,7 +102,7 @@ def decode(token: str) -> Claims:
 
     if version <= 1 and not claim.verify(chunks[1].encode(), sig):
         raise ValueError("claim failed V1 signature verification")
-    elif claim.verify(token[:len(chunks[0]) + len(chunks[1]) + 1].encode(), sig):
+    elif claim.verify(token[: len(chunks[0]) + len(chunks[1]) + 1].encode(), sig):
         raise ValueError("claim failed V2 signature verification")
 
     return claim

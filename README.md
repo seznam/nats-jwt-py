@@ -7,6 +7,10 @@ Python's library for generating JWT tokens for NATS server.
 > 
 > The Author(s) is not a developer of the NATS, so may not understand zen of the NATS.
 
+## Requirements
+
+Starting with 0.3.0, Python 3.11 or newer is required. See [SECURITY.md](SECURITY.md) for supported versions.
+
 ## Notes
 
 | Scope           | level | description                                                                                                                              |

@@ -12,12 +12,13 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
-""" Module testing functionality of `ClaimsData` class.
+"""Module testing functionality of `ClaimsData` class.
 
 `ClaimsData` is a base class for all other specific claims classes.
 
 So every claims class should be tested here.
 """
+
 import json
 import unittest
 from dataclasses import asdict, is_dataclass
@@ -31,7 +32,7 @@ from nats_jwt.v2.snippets import Operator as OperatorSnippet
 
 class ClaimsDataTestCase(unittest.TestCase):
     def test_claims_initializer(self):
-        """ Initializing of claims requires name and subject. """
+        """Initializing of claims requires name and subject."""
         # test nothing is passed
         with self.assertRaises(TypeError):
             ClaimsData()
@@ -51,7 +52,7 @@ class ClaimsDataTestCase(unittest.TestCase):
 
     @staticmethod
     def test_claims_can_be_serialized():
-        """ Claims can be serialized to JSON. """
+        """Claims can be serialized to JSON."""
         cd = ClaimsData(name="test_name", sub="test_sub")
 
         # assert for dataclass
@@ -73,7 +74,7 @@ class ClaimsDataTestCase(unittest.TestCase):
         cd.to_json()  # noqa
 
     def test_claims_encoding(self):
-        """ Claims can be encoded to JSON. """
+        """Claims can be encoded to JSON."""
         cname = "test_name"
         csub = "test_sub"
         cd = ClaimsData(name=cname, sub=csub)
@@ -124,7 +125,7 @@ class ClaimsDataTestCase(unittest.TestCase):
 
     @staticmethod
     def test_claim_hash_is_the_same():
-        """ Claims hash is the same for the same claims. """
+        """Claims hash is the same for the same claims."""
         cd1 = ClaimsData(name="test_name", sub="test_sub")
         cd2 = ClaimsData(name="test_name", sub="test_sub")
 
@@ -144,5 +145,5 @@ class ClaimsDataTestCase(unittest.TestCase):
         assert decoded_claims.sub == account.claims.sub
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
