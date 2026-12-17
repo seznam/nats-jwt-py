@@ -32,8 +32,12 @@ class TestSigningCase(unittest.TestCase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.operator_seed = b"SOABUEGQYIM4FW5N3DDTLRNRCCCFJMKEW4ZBQXCG6623H2PYPZEBACY44U"
-        self.account_seed = b"SAAH4B5A7STCHHZWQJIOXMPH5DBYUGWC6CIWAKGCNSJYVCCUSPXQHQXDYU"
+        self.operator_seed = (
+            b"SOABUEGQYIM4FW5N3DDTLRNRCCCFJMKEW4ZBQXCG6623H2PYPZEBACY44U"
+        )
+        self.account_seed = (
+            b"SAAH4B5A7STCHHZWQJIOXMPH5DBYUGWC6CIWAKGCNSJYVCCUSPXQHQXDYU"
+        )
         self.user_seed = b"SUAPYFTOO4IHFUARZDDUO2Q3PQS7JSCFBWKODIBNEYLFVGRVU4UNPUL4ME"
 
         with open(OPERATOR_JWT_PATH) as f:
@@ -74,5 +78,5 @@ class TestSigningCase(unittest.TestCase):
         self.account.verify(self.user.jwt)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
