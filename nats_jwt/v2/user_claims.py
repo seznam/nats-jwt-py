@@ -40,8 +40,8 @@ ConnectionTypeMqttWS: Final[str] = "MQTT_WS"
 
 @dataclass
 class UserPermissionLimits(Permissions, Limits):
-    bearer_token: bool = None
-    allowed_connection_types: list[str] = None
+    bearer_token: bool = field(default=False, metadata=_claim_data_config)
+    allowed_connection_types: list[str] = field(default_factory=list, metadata=_claim_data_config)
 
     def as_user_permission_limits(self) -> "UserPermissionLimits":
         return UserPermissionLimits(

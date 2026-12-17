@@ -303,7 +303,8 @@ class ClaimsData(Claims):
                 f"This lib does not support jwt version {version}. (only v2 is supported)"
             )
 
-        return dacite.from_dict(cls, data=data)
+        # Go omits empty names. Keep name required when constructing claims directly.
+        return dacite.from_dict(cls, data={"name": "", **data})
 
     @classmethod
     def decode_claims(cls: Type[T], token: str) -> T:
