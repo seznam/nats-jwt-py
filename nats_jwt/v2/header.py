@@ -42,12 +42,13 @@ JSONable = Annotated[str, "JSONable is a type that can be marshalled to JSON"]
 @dataclass_json
 @dataclass(frozen=True)
 class Header:
-    """ Header is a JWT Jose Header """
+    """Header is a JWT Jose Header"""
+
     typ: str
     alg: str
 
     def valid(self) -> bool:
-        """ Validates the Header.
+        """Validates the Header.
         It returns `True` if the Header is a JWT header, and the algorithm used is the NKEY algorithm,
         otherwise it raises an exception.
 
@@ -58,19 +59,19 @@ class Header:
              it may go into initializer, but the author is trying to be close to the origin go version
         """
         if TokenTypeJwt != self.typ.upper():
-            raise ValueError(f"not supported type \"{self.typ}\"")
+            raise ValueError(f'not supported type "{self.typ}"')
 
         alg = self.alg.lower()
         if not alg.startswith(AlgorithmNkeyOld):
-            raise ValueError(f"unexpected \"{self.alg}\" algorithm")
+            raise ValueError(f'unexpected "{self.alg}" algorithm')
         if AlgorithmNkeyOld != alg and AlgorithmNkey != alg:
-            raise ValueError(f"unexpected \"{self.alg}\" algorithm")
+            raise ValueError(f'unexpected "{self.alg}" algorithm')
 
         return True
 
 
 def parse_headers(s: JSONable) -> Header:
-    """ Parses a JWT header
+    """Parses a JWT header
 
     Raises:
         ValueError: invalid header
