@@ -19,10 +19,11 @@ from functools import singledispatchmethod
 from typing import Generator, Literal
 
 
+@dataclass(eq=False)
 class ValidationIssue(Exception):
     Description: str
-    Blocking: bool
-    TimeCheck: bool
+    Blocking: bool = True
+    TimeCheck: bool = False
 
     def __str__(self):
         return self.Description
@@ -51,8 +52,9 @@ class ValidationResults:
             - b: Blocking
         :return:
         """
-        if level == "e":
-            self.issues.append(ValidationIssue(issue, True, False))
+        if level not in ("e", "w", "tc", "b"):
+            raise ValueError(f"Unknown validation level: {level}")
+        self.issues.append(ValidationIssue(issue, level in ("e", "b"), level == "tc"))
 
     def is_blocking(self, include_time_checks: bool = False) -> bool:
         """
