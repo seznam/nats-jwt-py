@@ -4,9 +4,6 @@ on:
   pull_request:
     branches:
       - maintenance/0.2
-  push:
-    branches:
-      - maintenance/0.2
   workflow_call:
 
 permissions:
