@@ -51,12 +51,16 @@ class PublicKey:
 
 
 def keypair_from_pubkey(pub_key: bytes) -> "nkeys.KeyPair":
-    raw: bytearray = _decode(bytearray(pub_key))
-    return nkeys.KeyPair(
-        keys=PublicKey(
-            pub_key=bytes(raw[1:]),
-        )
-    )
+    raw = _decode(bytearray(pub_key))
+    if len(raw) != 33 or not nkeys.valid_public_prefix_byte(raw[0]):
+        raise ValueError("invalid Ed25519 public NKey")
+
+    from_public_key = getattr(nkeys, "from_public_key", None)
+    if from_public_key is not None:
+        return from_public_key(pub_key)
+
+    # nkeys 0.2.1 needs both the encoded key and a PyNaCl verifier.
+    return nkeys.KeyPair(keys=PublicKey(bytes(raw[1:])), public_key=pub_key)
 
 
 def Encode(prefix: typing.Union["PrefixByte", int], src: bytes) -> bytes:
