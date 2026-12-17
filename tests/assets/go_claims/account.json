@@ -1,0 +1,29 @@
+{
+  "iat": 1700000000,
+  "iss": "SYNTHETIC_OPERATOR_SUBJECT",
+  "name": "synthetic-account",
+  "sub": "SYNTHETIC_ACCOUNT_SUBJECT",
+  "nats": {
+    "limits": {
+      "subs": -1,
+      "data": -1,
+      "payload": -1,
+      "imports": -1,
+      "exports": -1,
+      "wildcards": true,
+      "conn": 42,
+      "leaf": -1
+    },
+    "default_permissions": {
+      "pub": {
+        "allow": [
+          "orders.*"
+        ]
+      },
+      "sub": {}
+    },
+    "authorization": {},
+    "type": "account",
+    "version": 2
+  }
+}

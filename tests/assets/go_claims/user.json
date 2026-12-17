@@ -1,0 +1,27 @@
+{
+  "iat": 1700000000,
+  "iss": "SYNTHETIC_ACCOUNT_SUBJECT",
+  "name": "synthetic-user",
+  "sub": "SYNTHETIC_USER_SUBJECT",
+  "nats": {
+    "pub": {
+      "allow": [
+        "orders.*"
+      ]
+    },
+    "sub": {
+      "deny": [
+        "private.\u003e"
+      ]
+    },
+    "subs": -1,
+    "data": -1,
+    "payload": -1,
+    "bearer_token": true,
+    "allowed_connection_types": [
+      "STANDARD"
+    ],
+    "type": "user",
+    "version": 2
+  }
+}

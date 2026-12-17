@@ -1,0 +1,11 @@
+{
+  "iat": 1700000000,
+  "iss": "SYNTHETIC_OPERATOR_SUBJECT",
+  "name": "synthetic-operator",
+  "sub": "SYNTHETIC_OPERATOR_SUBJECT",
+  "nats": {
+    "strict_signing_key_usage": true,
+    "type": "operator",
+    "version": 2
+  }
+}
