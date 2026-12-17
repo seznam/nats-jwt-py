@@ -25,7 +25,11 @@ def test_warnings_and_optional_time_checks():
     assert not results.is_blocking()
     assert results.is_blocking(include_time_checks=True)
     assert not list(results.errors())
-    assert [str(issue) for issue in results.warnings()] == ["warning", "another warning", "time check"]
+    assert [str(issue) for issue in results.warnings()] == [
+        "warning",
+        "another warning",
+        "time check",
+    ]
 
 
 def test_unknown_level():
