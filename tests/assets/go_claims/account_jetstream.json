@@ -1,0 +1,32 @@
+{
+  "iat": 1700000000,
+  "iss": "SYNTHETIC_OPERATOR_SUBJECT",
+  "name": "synthetic-account-jetstream",
+  "sub": "SYNTHETIC_ACCOUNT_SUBJECT",
+  "nats": {
+    "limits": {
+      "subs": -1,
+      "data": -1,
+      "payload": -1,
+      "imports": -1,
+      "exports": -1,
+      "wildcards": true,
+      "conn": 42,
+      "leaf": -1,
+      "mem_storage": 1024,
+      "disk_storage": -1,
+      "mem_max_stream_bytes": 256
+    },
+    "default_permissions": {
+      "pub": {
+        "allow": [
+          "orders.*"
+        ]
+      },
+      "sub": {}
+    },
+    "authorization": {},
+    "type": "account",
+    "version": 2
+  }
+}
