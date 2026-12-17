@@ -20,7 +20,13 @@ from typing import Final
 import nkeys
 
 from nats_jwt.nkeys_ext import Decode
-from nats_jwt.v2.claims import _claim_data_config, ClaimsData, GenericFields, PrefixByte, UserClaim
+from nats_jwt.v2.claims import (
+    _claim_data_config,
+    ClaimsData,
+    GenericFields,
+    PrefixByte,
+    UserClaim,
+)
 from nats_jwt.v2.types import Limits, Permissions
 from nats_jwt.v2.validation import ValidationResults
 
@@ -46,22 +52,23 @@ class UserPermissionLimits(Permissions, Limits):
             resp=self.resp,
             subs=self.subs,
             data=self.data,
-            payload=self.payload
+            payload=self.payload,
         )
 
 
 @dataclass
 class _User(UserPermissionLimits):
-    """ NOTE: Class created due to dataclasses required argument
+    """NOTE: Class created due to dataclasses required argument
     if arguments of this class are defined in `User` class, that will cause
     `Non-default argument(s) follows default argument(s) defined in 'UserPermissionLimits', 'Permissions', 'Limits' `
     """
+
     issuer_account: str = field(default="", metadata=_claim_data_config)
 
 
 @dataclass
 class User(GenericFields, _User):
-    """ User defines the user-specific data in a user JWT """
+    """User defines the user-specific data in a user JWT"""
 
     def validate(self, vr: ValidationResults) -> None:
         self.as_permissions().validate(vr)
@@ -82,7 +89,7 @@ class UserClaims(ClaimsData):
     def has_empty_permissions(self) -> bool:
         return self.nats.as_user_permission_limits() == UserPermissionLimits()
 
-    def encode(self, pair: nkeys.KeyPair) -> str: # noqa
+    def encode(self, pair: nkeys.KeyPair) -> str:  # noqa
         """
         Raises:
             ValueError: if Decode fails
