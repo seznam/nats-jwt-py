@@ -1,0 +1,40 @@
+{
+  "iat": 1700000000,
+  "iss": "SYNTHETIC_OPERATOR_SUBJECT",
+  "name": "synthetic-account-tiered",
+  "sub": "SYNTHETIC_ACCOUNT_SUBJECT",
+  "nats": {
+    "limits": {
+      "subs": -1,
+      "data": -1,
+      "payload": -1,
+      "imports": -1,
+      "exports": -1,
+      "wildcards": true,
+      "conn": 42,
+      "leaf": -1,
+      "tiered_limits": {
+        "R1": {
+          "mem_storage": 2048,
+          "disk_storage": -1,
+          "mem_max_stream_bytes": 512
+        },
+        "R3": {
+          "mem_storage": -1,
+          "disk_storage": 4096
+        }
+      }
+    },
+    "default_permissions": {
+      "pub": {
+        "allow": [
+          "orders.*"
+        ]
+      },
+      "sub": {}
+    },
+    "authorization": {},
+    "type": "account",
+    "version": 2
+  }
+}

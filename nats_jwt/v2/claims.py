@@ -18,7 +18,17 @@ import base64
 import contextlib
 import time
 from dataclasses import dataclass, field
-from typing import Annotated, Any, Final, Protocol, Type, TypeVar, TYPE_CHECKING
+from typing import (
+    Annotated,
+    Any,
+    ClassVar,
+    Final,
+    Protocol,
+    Self,
+    Type,
+    TypeVar,
+    TYPE_CHECKING,
+)
 
 import dacite
 import nkeys
@@ -172,6 +182,8 @@ class ClaimsData(Claims):
 
     nats: GenericFields = field(default=None, metadata=_claim_data_config)
 
+    _dacite_config: ClassVar[dacite.Config | None] = None
+
     def do_encode(self, header: Header, kp: nkeys.KeyPair, claim: Claims) -> str:
         """Creates an encoded JWT token for this instance of claims.
 
@@ -299,13 +311,13 @@ class ClaimsData(Claims):
             vr.add("claim is not valid yet", level="e")
 
     @classmethod
-    def load(cls: Type[T], data: dict, version: int) -> T:
+    def load(cls, data: dict, version: int) -> Self:
         if version > 2 or version == 1:
             raise Warning(
                 f"This lib does not support jwt version {version}. (only v2 is supported)"
             )
 
-        return dacite.from_dict(cls, data=data)
+        return dacite.from_dict(cls, data=data, config=cls._dacite_config)
 
     @classmethod
     def decode_claims(cls: Type[T], token: str) -> T:
