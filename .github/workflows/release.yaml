@@ -61,39 +61,64 @@ jobs:
         run: |
           set -euo pipefail
 
-          # A newer commit on main means this run is stale: its push would be
-          # rejected, and the newer run bumps everything since the last tag.
-          git fetch --no-tags origin main
-          if [ "$(git rev-parse FETCH_HEAD)" != "${GITHUB_SHA}" ]; then
+          bot_name="github-actions[bot]"
+          bot_email="41898282+github-actions[bot]@users.noreply.github.com"
+          run_marker="Release run ${GITHUB_RUN_ID}"
+
+          stale() {
             echo "::notice::main moved past ${GITHUB_SHA}; leaving the release to the newer run."
             echo "released=false" >> "${GITHUB_OUTPUT}"
             exit 0
-          fi
+          }
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --tags origin main
+          main_sha="$(git rev-parse FETCH_HEAD)"
 
-          poetry run cz --no-raise 21 bump --yes
+          if [ "${main_sha}" != "${GITHUB_SHA}" ]; then
+            # The run ID survives retries after the atomic push.
+            [[ "$(git log -1 --format=%P "${main_sha}")" == "${GITHUB_SHA}" ]] || stale
+            [[ "$(git log -1 --format=%ce "${main_sha}")" == "${bot_email}" ]] || stale
+            [[ "$(git log -1 --format=%s "${main_sha}")" == 'bump: '* ]] || stale
+            tag="$(git describe --exact-match --match 'v[0-9]*' "${main_sha}")" || stale
+            [[ "$(git tag -l "${tag}" --format='%(contents:subject)')" == "${run_marker}" ]] || stale
+            git switch --detach "${main_sha}"
+          else
+            git config user.name "${bot_name}"
+            git config user.email "${bot_email}"
 
-          if [ "$(git rev-parse HEAD)" = "${GITHUB_SHA}" ]; then
-            echo "::notice::No release-worthy commits since the last tag."
-            echo "released=false" >> "${GITHUB_OUTPUT}"
-            exit 0
+            poetry run cz --no-raise 21 bump --yes --annotated-tag-message "${run_marker}"
+
+            if [ "$(git rev-parse HEAD)" = "${GITHUB_SHA}" ]; then
+              echo "::notice::No release-worthy commits since the last tag."
+              echo "released=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+
+            tag="$(git describe --tags --exact-match HEAD)"
           fi
 
           version="$(poetry run cz version --project)"
-          tag="$(git describe --tags --exact-match HEAD)"
+          if [ "${tag}" != "v${version}" ]; then
+            echo "::error::${tag} does not match version ${version}"
+            exit 1
+          fi
           if [ "$(git cat-file -t "refs/tags/${tag}")" != "tag" ]; then
             echo "::error::${tag} is not an annotated tag"
             exit 1
           fi
           sha="$(git rev-parse HEAD)"
+          if [ "$(git rev-parse "refs/tags/${tag}^{commit}")" != "${sha}" ]; then
+            echo "::error::${tag} does not point at ${sha}"
+            exit 1
+          fi
 
           poetry run cz changelog --dry-run "${version}" > "${RUNNER_TEMP}/release-notes.md"
 
-          # Atomic: either the bump commit and the tag both land, or neither.
-          # Fails if main moved in the meantime, so a stale push is impossible.
-          git push --atomic origin "HEAD:refs/heads/main" "refs/tags/${tag}"
+          if [ "${main_sha}" = "${GITHUB_SHA}" ]; then
+            # Atomic: either the bump commit and the tag both land, or neither.
+            # Fails if main moved in the meantime, so a stale push is impossible.
+            git push --atomic origin "HEAD:refs/heads/main" "refs/tags/${tag}"
+          fi
 
           {
             echo "released=true"
@@ -108,6 +133,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.bump.outputs.tag }}
         run: |
+          set -euo pipefail
+
+          release_id="$(gh api graphql \
+            -f query='query($owner: String!, $name: String!, $tag: String!) { repository(owner: $owner, name: $name) { release(tagName: $tag) { id } } }' \
+            -f owner="${GITHUB_REPOSITORY%%/*}" \
+            -f name="${GITHUB_REPOSITORY#*/}" \
+            -f tag="${TAG}" \
+            --jq '.data.repository.release.id // empty')"
+
+          if [ -n "${release_id}" ]; then
+            echo "::notice::Release ${TAG} already exists."
+            exit 0
+          fi
+
           gh release create "${TAG}" \
             --verify-tag \
             --title "${TAG}" \
