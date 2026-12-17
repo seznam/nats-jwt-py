@@ -4,6 +4,20 @@
 
 - update to nkey 0.2.1 by @pjennings chore: remove from test unused libraries
 
+## [0.2.3](https://github.com/seznam/nats-jwt-py/compare/0.2.2...v0.2.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ci:** test maintenance patches on Python 3.9 through 3.11 ([cde7632](https://github.com/seznam/nats-jwt-py/commit/cde76321fdd0552d42a8caf30d6d298975985dd4))
+* **release:** skip uploaded distributions on manual PyPI retries ([6786701](https://github.com/seznam/nats-jwt-py/commit/6786701d8885debc00b40d1221c0c0c37922c94f))
+
+
+### Documentation
+
+* **release:** explain release PRs and PyPI retries ([b413116](https://github.com/seznam/nats-jwt-py/commit/b41311652c5573605c6f87c39aa147960af78677))
+* **security:** describe critical fixes for the 0.2.x line ([1ac7d52](https://github.com/seznam/nats-jwt-py/commit/1ac7d52f02bdaf591e3c54ceefc8b7c33cb0bdf3))
+
 ## v0.2.1 (2025-02-04)
 
 ### Fix
