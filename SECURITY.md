@@ -2,4 +2,4 @@
 
 ## Reporting a Vulnerability
 
-Any security issues should be reported to `doporucovani-vyvoj@firma.seznam.cz`
+Report vulnerabilities privately through GitHub security advisories. Don't open a public issue, pull request or discussion for a suspected vulnerability.
