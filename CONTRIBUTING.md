@@ -2,7 +2,7 @@
 
 Feel free to contribute to this library.
 
-_Important: this library tries to have similar file and code structure to go official library, but it should not be
+_Important: this library tries to have similar file and code structure to the official go library, but it should not be
 a straight copy_
 
 What can you do?

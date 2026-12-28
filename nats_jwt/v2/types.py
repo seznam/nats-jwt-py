@@ -150,6 +150,6 @@ class Permissions:
 
     def as_permissions(self) -> "Permissions":
         """as_permissions returns the permissions as a Permissions object
-        for objects that has multiple inheritance and this clas may be shadowed.
+        for objects that have multiple inheritance and this class may be shadowed.
         """
         return Permissions(self.pub, self.sub, self.resp)

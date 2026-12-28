@@ -52,7 +52,7 @@ ClaimType = Annotated[
 OperatorClaim: Final[ClaimType] = "operator"
 # AccountClaim is the type of an Account JWT
 AccountClaim: Final[ClaimType] = "account"
-# UserClaim is the type of an user JWT
+# UserClaim is the type of a user JWT
 UserClaim: Final[ClaimType] = "user"
 # [not supported] ActivationClaim is the type of an activation JWT
 # ActivationClaim: Final[ClaimType] = "activation"
@@ -74,7 +74,7 @@ T = TypeVar("T")
 def safe_url_base64_decode(data: bytes) -> bytes:
     """Safe url base64 decode
 
-    Method append padding to data if it's not multiple of 4.
+    Method appends padding to data if it's not a multiple of 4.
     It's needed as python's base64 decoding can't handle non-padded data.
     """
     return base64.urlsafe_b64decode(data + b"=" * (-len(data) % 4))
@@ -141,7 +141,7 @@ def serialize(v: dataclass) -> bytes:
     """Converts dataclass to json and encodes it to bytes
 
     Note:
-        Dataclass should be compatible with a datice library
+        Dataclass should be compatible with the dacite library
 
     Args:
         v: dataclass to serialize

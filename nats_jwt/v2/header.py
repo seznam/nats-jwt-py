@@ -56,7 +56,7 @@ class Header:
             ValueError: invalid header
 
         Note:
-             it may go into initializer, but the author is trying to be close to the origin go version
+             it may go into initializer, but the author is trying to be close to the original go version
         """
         if TokenTypeJwt != self.typ.upper():
             raise ValueError(f'not supported type "{self.typ}"')
