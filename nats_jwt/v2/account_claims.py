@@ -120,7 +120,7 @@ class JetStreamLimits:
             and self.streams == NoLimit
             and self.consumer == NoLimit
             and self.max_bytes_required is False
-            # workaround, if NoLimit was set instead 0 (disabled)
+            # workaround, if NoLimit was set instead of 0 (disabled)
             and self.max_ack_pending <= 0
             and self.memory_max_stream_bytes <= 0
             and self.disk_max_stream_bytes <= 0
@@ -263,7 +263,7 @@ class Import:
             This value only needs setting if you want to change the value of Subject.
             If the value of Subject ends in > then LocalSubject needs to end in > as well.
             LocalSubject can contain $<number> wildcard references where number references the nth wildcard in Subject.
-            The sum of wildcard reference and * tokens needs to match the number of * token in Subject.
+            The sum of wildcard reference and * tokens needs to match the number of * tokens in Subject.
 
         type: Type of import
 
